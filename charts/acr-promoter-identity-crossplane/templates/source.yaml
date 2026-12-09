@@ -1,0 +1,80 @@
+{{- /*
+The source tenant, equivalent to terraform/modules/source: an app
+registration and its service principal, a federated credential that trusts
+the promoter's service account, and a data-plane role on the source registry.
+*/ -}}
+{{- if .Values.source.enabled }}
+{{- $s := .Values.source }}
+{{- $app := include "identity.resourceName" (list . "source-application") }}
+{{- $credentialName := default (include "identity.defaultCredentialName" .) $s.federatedCredentialName }}
+---
+apiVersion: {{ include "identity.apiVersion" (list . "applications.azuread" "Application") }}
+kind: Application
+metadata:
+  {{- include "identity.metadata" (dict "ctx" . "name" $app "component" "source") | nindent 2 }}
+spec:
+  {{- include "identity.specCommon" (dict "ctx" . "name" $s.providerConfigRef.azuread "kind" $s.providerConfigRef.kind) | nindent 2 }}
+  forProvider:
+    displayName: {{ $s.displayName | quote }}
+    signInAudience: AzureADMyOrg
+    {{- with $s.notes }}
+    notes: {{ . | quote }}
+    {{- end }}
+    {{- with $s.owners }}
+    owners:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+---
+apiVersion: {{ include "identity.apiVersion" (list . "serviceprincipals.azuread" "Principal") }}
+kind: Principal
+metadata:
+  {{- include "identity.metadata" (dict "ctx" . "name" (include "identity.resourceName" (list . "source-service-principal")) "component" "source") | nindent 2 }}
+spec:
+  {{- include "identity.specCommon" (dict "ctx" . "name" $s.providerConfigRef.azuread "kind" $s.providerConfigRef.kind) | nindent 2 }}
+  forProvider:
+    clientIdRef:
+      name: {{ $app }}
+    {{- with $s.owners }}
+    owners:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+---
+apiVersion: {{ include "identity.apiVersion" (list . "applications.azuread" "FederatedIdentityCredential") }}
+kind: FederatedIdentityCredential
+metadata:
+  {{- include "identity.metadata" (dict "ctx" . "name" (include "identity.resourceName" (list . "source-federated-credential")) "component" "source") | nindent 2 }}
+spec:
+  {{- include "identity.specCommon" (dict "ctx" . "name" $s.providerConfigRef.azuread "kind" $s.providerConfigRef.kind) | nindent 2 }}
+  forProvider:
+    applicationIdRef:
+      name: {{ $app }}
+    displayName: {{ $credentialName | quote }}
+    description: Trusts the acr-promoter service account of the promoting cluster.
+    issuer: {{ .Values.oidcIssuerUrl | quote }}
+    subject: {{ include "identity.subject" . | quote }}
+    audiences:
+      - {{ .Values.audience | quote }}
+{{- /*
+Crossplane cannot reference a principal ID across providers, so the role
+assignments wait for the service principal's object ID: a value, or the live
+service principal on a later helm upgrade.
+*/}}
+{{- $principalId := include "identity.sourcePrincipalId" . }}
+{{- if $principalId }}
+{{- range $role := uniq (concat (list $s.roleDefinitionName) $s.additionalRoleDefinitionNames) }}
+---
+apiVersion: {{ include "identity.apiVersion" (list $ "authorization.azure" "RoleAssignment") }}
+kind: RoleAssignment
+metadata:
+  {{- include "identity.metadata" (dict "ctx" $ "name" (include "identity.resourceName" (list $ (printf "source-%s" (include "identity.roleSlug" $role)))) "component" "source") | nindent 2 }}
+spec:
+  {{- include "identity.specCommon" (dict "ctx" $ "name" $s.providerConfigRef.azure "kind" $s.providerConfigRef.kind) | nindent 2 }}
+  forProvider:
+    principalId: {{ $principalId | quote }}
+    principalType: ServicePrincipal
+    roleDefinitionName: {{ $role | quote }}
+    scope: {{ $s.registryId | quote }}
+    description: acr-promoter reads images to promote
+{{- end }}
+{{- end }}
+{{- end }}

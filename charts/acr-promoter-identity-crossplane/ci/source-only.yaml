@@ -1,0 +1,14 @@
+# Only the source tenant, with a namespaced ProviderConfig. No principal ID:
+# the role assignment waits for a later upgrade.
+oidcIssuerUrl: https://oidc.example.com/issuer
+serviceAccount:
+  namespace: promotion
+  name: promoter
+source:
+  providerConfigRef:
+    kind: ProviderConfig
+    azuread: tenant-a
+    azure: tenant-a
+  registryId: /subscriptions/22222222-2222-2222-2222-222222222222/resourceGroups/rg-registry/providers/Microsoft.ContainerRegistry/registries/exampledev
+destination:
+  enabled: false

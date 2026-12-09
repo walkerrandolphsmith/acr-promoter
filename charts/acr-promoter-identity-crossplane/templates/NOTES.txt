@@ -1,0 +1,47 @@
+{{- $ns := "" }}
+{{- if include "identity.namespaced" . }}{{ $ns = printf " -n %s" .Release.Namespace }}{{ end }}
+{{- $suffix := ternary "m.upbound.io" "upbound.io" (eq (include "identity.namespaced" .) "true") -}}
+acr-promoter identities are Crossplane managed resources{{ if include "identity.namespaced" . }} in namespace {{ .Release.Namespace }}{{ end }}.
+Crossplane creates them in Azure and Entra ID in the background; watch them become Ready:
+
+  kubectl get managed{{ $ns }} -l app.kubernetes.io/instance={{ .Release.Name }}
+{{- $pending := list }}
+{{- if and .Values.source.enabled (not (include "identity.sourcePrincipalId" .)) }}
+{{- $pending = append $pending (printf "source.servicePrincipalObjectId  kubectl get principals.serviceprincipals.azuread.%s %s%s -o jsonpath='{.status.atProvider.objectId}'" $suffix (include "identity.resourceName" (list . "source-service-principal")) $ns) }}
+{{- end }}
+{{- if and .Values.destination.enabled (not (include "identity.destinationPrincipalId" .)) }}
+{{- $pending = append $pending (printf "destination.principalId          kubectl get userassignedidentities.managedidentity.azure.%s %s%s -o jsonpath='{.status.atProvider.principalId}'" $suffix (include "identity.resourceName" (list . "destination-identity")) $ns) }}
+{{- end }}
+{{- if $pending }}
+
+ROLE ASSIGNMENTS ARE PENDING. Crossplane cannot pass a principal ID from an
+identity to a role assignment, so they are created once the IDs are known.
+When the identities are Ready, run the same upgrade again (lookup fills the
+IDs in):
+
+  helm upgrade {{ .Release.Name }} <this chart>{{ $ns }} --reuse-values
+
+or set them explicitly (GitOps, helm template):
+{{- range $pending }}
+  {{ . }}
+{{- end }}
+{{- end }}
+
+Values for the acr-promoter chart, once the resources are Ready:
+{{- if .Values.destination.enabled }}
+
+  workloadIdentity.clientId:
+    kubectl get userassignedidentities.managedidentity.azure.{{ $suffix }} {{ include "identity.resourceName" (list . "destination-identity") }}{{ $ns }} -o jsonpath='{.status.atProvider.clientId}'
+  config.destination.registry: the destination registry's login server, <name>.azurecr.io
+{{- end }}
+{{- if .Values.source.enabled }}
+
+  config.source.clientId:
+    kubectl get applications.applications.azuread.{{ $suffix }} {{ include "identity.resourceName" (list . "source-application") }}{{ $ns }} -o jsonpath='{.status.atProvider.clientId}'
+  config.source.tenantId:
+    kubectl get principals.serviceprincipals.azuread.{{ $suffix }} {{ include "identity.resourceName" (list . "source-service-principal") }}{{ $ns }} -o jsonpath='{.status.atProvider.applicationTenantId}'
+  config.source.registry: the source registry's login server, <name>.azurecr.io
+{{- end }}
+
+Install acr-promoter in namespace {{ .Values.serviceAccount.namespace }} with service account {{ .Values.serviceAccount.name }}:
+the federated credentials trust system:serviceaccount:{{ .Values.serviceAccount.namespace }}:{{ .Values.serviceAccount.name }} only.

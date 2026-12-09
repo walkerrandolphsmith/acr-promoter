@@ -1,0 +1,17 @@
+apiVersion: v2
+name: acr-promoter-identity-crossplane
+description: Creates the cross-tenant Azure and Microsoft Entra identities acr-promoter needs as Crossplane managed resources, an alternative to the Terraform modules.
+type: application
+version: 0.1.0
+kubeVersion: ">=1.25.0-0"
+keywords:
+  - acr
+  - azure
+  - entra-id
+  - crossplane
+  - workload-identity
+home: https://github.com/walkerrandolphsmith/acr-promoter
+sources:
+  - https://github.com/walkerrandolphsmith/acr-promoter
+annotations:
+  artifacthub.io/license: Apache-2.0

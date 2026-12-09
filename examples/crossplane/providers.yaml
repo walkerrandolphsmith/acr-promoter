@@ -1,0 +1,98 @@
+# Crossplane providers for charts/acr-promoter-identity-crossplane.
+#
+# Installs the three Upbound provider packages the chart's managed resources
+# need; provider-family-azure is pulled in as a dependency and owns the
+# azure.m.upbound.io ProviderConfig types. Each provider runs as its own
+# service account with Azure Workload Identity, so the ProviderConfigs in
+# providerconfigs.yaml authenticate with federated credentials and no secret.
+#
+# Needs Crossplane v2 and a cluster with the OIDC issuer and the Azure
+# Workload Identity webhook enabled.
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-azuread
+spec:
+  package: xpkg.upbound.io/upbound/provider-azuread:v2.5.0
+  runtimeConfigRef:
+    name: provider-azuread
+---
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-azure-managedidentity
+spec:
+  package: xpkg.upbound.io/upbound/provider-azure-managedidentity:v2.8.0
+  runtimeConfigRef:
+    name: provider-azure-managedidentity
+---
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-azure-authorization
+spec:
+  package: xpkg.upbound.io/upbound/provider-azure-authorization:v2.8.0
+  runtimeConfigRef:
+    name: provider-azure-authorization
+---
+# One runtime config per provider gives each a fixed service account name for
+# its federated credentials to trust:
+#   system:serviceaccount:crossplane-system:provider-azuread
+#   system:serviceaccount:crossplane-system:provider-azure-managedidentity
+#   system:serviceaccount:crossplane-system:provider-azure-authorization
+apiVersion: pkg.crossplane.io/v1beta1
+kind: DeploymentRuntimeConfig
+metadata:
+  name: provider-azuread
+spec:
+  serviceAccountTemplate:
+    metadata:
+      name: provider-azuread
+  deploymentTemplate:
+    spec:
+      selector: {}
+      template:
+        metadata:
+          labels:
+            azure.workload.identity/use: "true"
+        spec:
+          containers:
+            - name: package-runtime
+---
+apiVersion: pkg.crossplane.io/v1beta1
+kind: DeploymentRuntimeConfig
+metadata:
+  name: provider-azure-managedidentity
+spec:
+  serviceAccountTemplate:
+    metadata:
+      name: provider-azure-managedidentity
+  deploymentTemplate:
+    spec:
+      selector: {}
+      template:
+        metadata:
+          labels:
+            azure.workload.identity/use: "true"
+        spec:
+          containers:
+            - name: package-runtime
+---
+apiVersion: pkg.crossplane.io/v1beta1
+kind: DeploymentRuntimeConfig
+metadata:
+  name: provider-azure-authorization
+spec:
+  serviceAccountTemplate:
+    metadata:
+      name: provider-azure-authorization
+  deploymentTemplate:
+    spec:
+      selector: {}
+      template:
+        metadata:
+          labels:
+            azure.workload.identity/use: "true"
+        spec:
+          containers:
+            - name: package-runtime
