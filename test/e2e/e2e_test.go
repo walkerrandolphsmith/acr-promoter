@@ -160,6 +160,13 @@ func TestEndToEnd(t *testing.T) {
 	if err := remote.WriteIndex(f.src("team/multi:1.0"), idx); err != nil {
 		t.Fatal(err)
 	}
+	dockerImg, err := random.Image(256, 1) // Docker v2 schema 2 media types
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := remote.Write(f.src("team/legacy:1.0"), dockerImg); err != nil {
+		t.Fatal(err)
+	}
 	chart := helmLikeArtifact(t)
 	if err := remote.Write(f.src("charts/web:0.1.0"), chart); err != nil {
 		t.Fatal(err)
@@ -179,7 +186,7 @@ func TestEndToEnd(t *testing.T) {
 		if code != app.ExitOK {
 			t.Fatalf("exit code %d", code)
 		}
-		if !strings.Contains(out, "would copy image="+f.prefix+"/team/app:1.0") || !strings.Contains(out, "would_copy=4") {
+		if !strings.Contains(out, "would copy image="+f.prefix+"/team/app:1.0") || !strings.Contains(out, "would_copy=5") {
 			t.Errorf("unexpected output")
 		}
 		if f.digest(f.dst(f.prefix+"/team/app:1.0"), destAuth) != "" {
@@ -192,10 +199,10 @@ func TestEndToEnd(t *testing.T) {
 		if code != app.ExitOK {
 			t.Fatalf("exit code %d", code)
 		}
-		if !strings.Contains(out, "copied=4") {
-			t.Errorf("summary does not report 4 copies")
+		if !strings.Contains(out, "copied=5") {
+			t.Errorf("summary does not report 5 copies")
 		}
-		for _, ref := range []string{"team/app:1.0", "team/app:1.1", "team/multi:1.0", "charts/web:0.1.0"} {
+		for _, ref := range []string{"team/app:1.0", "team/app:1.1", "team/multi:1.0", "team/legacy:1.0", "charts/web:0.1.0"} {
 			want := f.digest(f.src(ref))
 			if got := f.digest(f.dst(f.prefix+"/"+ref), destAuth); got != want {
 				t.Errorf("%s: destination digest %q, want %q", ref, got, want)
@@ -214,7 +221,7 @@ func TestEndToEnd(t *testing.T) {
 		if code != app.ExitOK {
 			t.Fatalf("exit code %d", code)
 		}
-		if !strings.Contains(out, "copied=0 skipped=4") || !strings.Contains(out, "reason=up-to-date") {
+		if !strings.Contains(out, "copied=0 skipped=5") || !strings.Contains(out, "reason=up-to-date") {
 			t.Errorf("second run should skip everything as up to date")
 		}
 	})
