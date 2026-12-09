@@ -1,0 +1,2 @@
+{{- /* Renders nothing; fails the release with a clear message on bad values. */ -}}
+{{- include "identity.validate" . }}

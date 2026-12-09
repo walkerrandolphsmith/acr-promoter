@@ -1,0 +1,62 @@
+{{- /*
+The destination tenant, equivalent to terraform/modules/destination: the
+promoter's user-assigned managed identity, its federated credential and a
+push role on the destination registry.
+*/ -}}
+{{- if .Values.destination.enabled }}
+{{- $d := .Values.destination }}
+{{- $identity := include "identity.resourceName" (list . "destination-identity") }}
+{{- $credentialName := include "identity.credentialName" . }}
+---
+apiVersion: {{ include "identity.apiVersion" "managedidentity.azure" }}
+kind: UserAssignedIdentity
+metadata:
+  {{- include "identity.metadata" (dict "ctx" . "name" $identity "component" "destination") | nindent 2 }}
+spec:
+  {{- include "identity.specCommon" (dict "name" $d.providerConfigRef.azure "kind" $d.providerConfigRef.kind) | nindent 2 }}
+  forProvider:
+    name: {{ $d.name | quote }}
+    resourceGroupName: {{ $d.resourceGroupName | quote }}
+    location: {{ $d.location | quote }}
+    {{- with $d.tags }}
+    tags:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+---
+apiVersion: {{ include "identity.apiVersion" "managedidentity.azure" }}
+kind: FederatedIdentityCredential
+metadata:
+  {{- /* The provider takes the credential's Azure name from the external name. */}}
+  {{- include "identity.metadata" (dict "ctx" . "name" (include "identity.resourceName" (list . "destination-federated-credential")) "component" "destination" "annotations" (dict "crossplane.io/external-name" $credentialName)) | nindent 2 }}
+spec:
+  {{- include "identity.specCommon" (dict "name" $d.providerConfigRef.azure "kind" $d.providerConfigRef.kind) | nindent 2 }}
+  forProvider:
+    parentIdRef:
+      name: {{ $identity }}
+    resourceGroupName: {{ $d.resourceGroupName | quote }}
+    issuer: {{ .Values.oidcIssuerUrl | quote }}
+    subject: {{ include "identity.subject" . | quote }}
+    audience:
+      - {{ .Values.audience | quote }}
+{{- /*
+RoleAssignment has no reference to a managed identity's principal ID, so the
+role assignment waits for it: a value, or the live identity on a later helm
+upgrade.
+*/}}
+{{- $principalId := include "identity.destinationPrincipalId" . }}
+{{- if $principalId }}
+---
+apiVersion: {{ include "identity.apiVersion" "authorization.azure" }}
+kind: RoleAssignment
+metadata:
+  {{- include "identity.metadata" (dict "ctx" . "name" (include "identity.resourceName" (list . (printf "destination-%s" (include "identity.roleSlug" $d.roleDefinitionName)))) "component" "destination") | nindent 2 }}
+spec:
+  {{- include "identity.specCommon" (dict "name" $d.providerConfigRef.azure "kind" $d.providerConfigRef.kind) | nindent 2 }}
+  forProvider:
+    principalId: {{ $principalId | quote }}
+    principalType: ServicePrincipal
+    roleDefinitionName: {{ $d.roleDefinitionName | quote }}
+    scope: {{ $d.registryId | quote }}
+    description: acr-promoter pushes promoted images
+{{- end }}
+{{- end }}

@@ -1,0 +1,125 @@
+# Default values for acr-promoter-identity-crossplane.
+#
+# The chart renders Crossplane managed resources for the identities
+# acr-promoter needs, the same ones terraform/modules/source and
+# terraform/modules/destination create. It does not install Crossplane, the
+# providers or their ProviderConfigs: see README.md for those prerequisites.
+#
+# Enable the source side, the destination side or both. Each side reaches its
+# tenant through the ProviderConfigs named under providerConfigRef, so one
+# release can manage both tenants, or each organization can install only the
+# half it has rights for.
+
+nameOverride: ""
+# Prefix for the managed resources' names. Defaults to the release name.
+fullnameOverride: ""
+
+# The managed resources are Crossplane v2 namespaced resources (API groups
+# *.m.upbound.io), created in the release namespace. They need Crossplane v2
+# and provider-family-azure / provider-azuread v2 or later.
+
+# The Kubernetes service account acr-promoter runs as. Both federated
+# credentials trust system:serviceaccount:<namespace>:<name> and are named
+# <namespace>-<name>, as in the Terraform modules. This must
+# match the acr-promoter release: its namespace, and its service account (the
+# release's full name unless serviceAccount.name is set there).
+serviceAccount:
+  namespace: acr-promoter
+  name: acr-promoter
+
+# OIDC issuer URL of the cluster that runs acr-promoter (for AKS:
+# az aks show -g <rg> -n <cluster> --query oidcIssuerProfile.issuerUrl -o tsv).
+# Required.
+oidcIssuerUrl: ""
+
+# Audience of the projected service account token. Azure Workload Identity
+# uses api://AzureADTokenExchange.
+audience: api://AzureADTokenExchange
+
+# Fill in principal IDs for the role assignments from the live managed
+# resources at `helm install` / `helm upgrade` time (Helm's lookup function).
+# Crossplane cannot reference a principal ID into a role assignment, so a
+# role assignment is rendered only once its principal ID is known: set it
+# explicitly (source.servicePrincipalObjectId, destination.principalId) or
+# run `helm upgrade` again once the identity is ready. lookup returns nothing
+# under `helm template` and in most GitOps tools; set the IDs there.
+lookupPrincipalIds: true
+
+# The source tenant: the tenant that owns the source registry. Equivalent to
+# terraform/modules/source: an app registration and its service principal, a
+# federated credential that trusts the promoter's service account, and
+# AcrPull on the source registry. No subscription or resource group roles.
+source:
+  enabled: true
+
+  # ProviderConfigs authenticated to the source tenant. The app registration,
+  # service principal and federated credential use provider-azuread; the role
+  # assignment uses provider-azure-authorization.
+  providerConfigRef:
+    # ClusterProviderConfig or ProviderConfig (a ProviderConfig must be in the
+    # release namespace).
+    kind: ClusterProviderConfig
+    # Name of the azuread.m.upbound.io config.
+    azuread: acr-promoter-source
+    # Name of the azure.m.upbound.io config.
+    azure: acr-promoter-source
+
+  # Display name of the app registration.
+  displayName: acr-promoter-source-reader
+  # Object IDs of users or service principals that own the app registration
+  # and its service principal. Unlike the Terraform module, which defaults to
+  # the identity running Terraform, nothing is added when this is empty.
+  # The list replaces the owners, so when it is set it must include the
+  # object ID of the source provider identity's service principal; otherwise
+  # a provider limited to Application.ReadWrite.OwnedBy loses access to the
+  # app registration it created and can no longer update or delete it.
+  owners: []
+  notes: Used by acr-promoter in another tenant to pull images from this tenant's registry.
+
+  # Resource ID of the source registry, e.g.
+  # /subscriptions/<id>/resourceGroups/<rg>/providers/Microsoft.ContainerRegistry/registries/exampledev.
+  # Required.
+  registryId: ""
+  # Role granted on the source registry. AcrPull, or "Container Registry
+  # Repository Reader" for a registry that uses ABAC repository permissions.
+  roleDefinitionName: AcrPull
+  # Further roles on the source registry, e.g.
+  # ["Container Registry Repository Catalog Lister"] for an ABAC registry.
+  additionalRoleDefinitionNames: []
+
+  # Object ID of the service principal, for the role assignments. Empty looks
+  # it up from the live service principal (see lookupPrincipalIds).
+  servicePrincipalObjectId: ""
+
+# The destination tenant: the tenant that hosts the cluster and the
+# destination registry. Equivalent to terraform/modules/destination: a
+# user-assigned managed identity, its federated credential and AcrPush on
+# the destination registry.
+destination:
+  enabled: true
+
+  providerConfigRef:
+    # ClusterProviderConfig or ProviderConfig.
+    kind: ClusterProviderConfig
+    # Name of the azure.m.upbound.io config used by the
+    # managed identity, its federated credential and the role assignment.
+    azure: acr-promoter-destination
+
+  # Name of the user-assigned managed identity.
+  name: id-acr-promoter
+  # Existing resource group for the managed identity. Required.
+  resourceGroupName: ""
+  # Azure region for the managed identity, e.g. westeurope. Required.
+  location: ""
+  tags: {}
+
+  # Resource ID of the destination registry. Required.
+  registryId: ""
+  # Role granted on the destination registry. AcrPush, or "Container
+  # Registry Repository Writer" for a registry that uses ABAC repository
+  # permissions.
+  roleDefinitionName: AcrPush
+
+  # Principal (object) ID of the managed identity, for the role assignment.
+  # Empty looks it up from the live managed identity (see lookupPrincipalIds).
+  principalId: ""

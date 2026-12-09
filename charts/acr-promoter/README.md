@@ -23,3 +23,6 @@ verbatim to the promoter's config file, so any option in the README's
 configuration reference can be set there. The Terraform outputs
 `destination_client_id`, `source_client_id` and `source_tenant_id` map to the
 values above.
+If the identities come from the Crossplane chart instead, its
+[README](../acr-promoter-identity-crossplane/README.md#values-for-the-acr-promoter-chart)
+shows where to read the same values.

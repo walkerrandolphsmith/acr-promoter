@@ -68,8 +68,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
       - uses: azure/setup-helm@v5
       - uses: hashicorp/setup-terraform@v4
       - run: make helm-lint
+      - run: make helm-test
       - run: terraform fmt -recursive -check terraform
       - run: make tf-validate
+
+  crossplane:
+    name: Crossplane CRDs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
+      - uses: helm/kind-action@v1
+        with:
+          install_only: true
+      - run: make crossplane-kind

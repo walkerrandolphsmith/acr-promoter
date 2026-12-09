@@ -9,9 +9,9 @@ password, client secret or certificate exists anywhere. An optional signature
 gate copies only images that carry a valid cosign signature and, if you want,
 signed provenance from the right branch.
 
-It ships as one static binary, a distroless container image, a Helm chart and
-Terraform modules, and it is configured entirely through a file, environment
-variables or flags.
+It ships as one static binary, a distroless container image, a Helm chart,
+and Terraform modules or a Crossplane chart for its identities, and it is
+configured entirely through a file, environment variables or flags.
 
 - [Why](#why)
 - [How it works](#how-it-works)
@@ -21,6 +21,7 @@ variables or flags.
 - [Configuration](#configuration)
 - [Helm chart](#helm-chart)
 - [Terraform](#terraform)
+- [Crossplane](#crossplane)
 - [Signature gate](#signature-gate)
 - [Operations](#operations)
 - [Troubleshooting](#troubleshooting)
@@ -158,7 +159,8 @@ scope by default (requesting it needs no role assignment). Override it with
   destination registry (for example `example-prod.azurecr.io`) in tenant B.
 - Rights to create an app registration and assign roles in tenant A, and to
   create a managed identity and assign roles in tenant B.
-- Terraform 1.6+ and Helm 3.
+- Terraform 1.6+ and Helm 3 (or Crossplane instead of Terraform: see
+  [Crossplane](#crossplane)).
 
 ### 1. Create the identities
 
@@ -173,7 +175,8 @@ cd ../../..
 
 This creates the managed identity and its federated credential with
 `AcrPush` in the destination tenant, and the app registration, its federated
-credential and `AcrPull` in the source tenant. See [Terraform](#terraform).
+credential and `AcrPull` in the source tenant. See [Terraform](#terraform),
+or [Crossplane](#crossplane) to create the same identities with Crossplane.
 
 ### 2. Install the chart (dry run)
 
@@ -393,6 +396,49 @@ modules and outputs `helm_values` ready for `helm install -f`. The namespace
 and service account names must match the Helm release (`acr-promoter` and
 `acr-promoter` by default).
 
+## Crossplane
+
+For teams that manage Azure with Crossplane instead of Terraform, the chart
+in [`charts/acr-promoter-identity-crossplane`](charts/acr-promoter-identity-crossplane)
+renders the same identities as Crossplane managed resources from the Upbound
+provider family:
+
+- source tenant (`source.enabled`): an `Application`, its service principal
+  (`Principal`) and a `FederatedIdentityCredential` from provider-azuread,
+  and an `AcrPull` `RoleAssignment` on the source registry from
+  provider-azure-authorization;
+- destination tenant (`destination.enabled`): a `UserAssignedIdentity` and its
+  `FederatedIdentityCredential` from provider-azure-managedidentity, and an
+  `AcrPush` `RoleAssignment` on the destination registry.
+
+Each side names the ProviderConfigs for its tenant, so one release can manage
+both tenants, or each organization can install the half it has rights for.
+The chart does not install Crossplane, the providers or the ProviderConfigs;
+[`examples/crossplane`](examples/crossplane) has manifests for them that
+authenticate the providers with workload identity and no secret.
+
+```sh
+helm install acr-promoter-identity ./charts/acr-promoter-identity-crossplane -n crossplane-system \
+  --set oidcIssuerUrl=<cluster OIDC issuer URL> \
+  --set source.registryId=<source registry resource ID> \
+  --set destination.registryId=<destination registry resource ID> \
+  --set destination.resourceGroupName=rg-acr-promoter \
+  --set destination.location=westeurope
+# when the identities are Ready, add the role assignments:
+helm upgrade acr-promoter-identity ./charts/acr-promoter-identity-crossplane -n crossplane-system --reuse-values
+```
+
+Crossplane cannot pass a new principal's object ID into a role assignment,
+so the role assignments come with the second `helm upgrade`, which reads the
+IDs from the live resources (or set them as values for GitOps). The
+resources' status then holds what the Terraform outputs give:
+`workloadIdentity.clientId` is the managed identity's `clientId`, and
+`config.source.clientId` and `config.source.tenantId` are the application's
+`clientId` and the service principal's `applicationTenantId`. The
+[chart's README](charts/acr-promoter-identity-crossplane/README.md) covers
+the prerequisites, the provider identities' rights, the values and a script
+that writes the acr-promoter values file.
+
 ## Signature gate
 
 Off by default. When enabled, an image is copied only if:
@@ -582,7 +628,8 @@ make test         # unit tests with the race detector
 make tools lint   # golangci-lint
 make e2e          # end-to-end test against two local zot registries (Docker)
 make image        # container image
-make helm-lint tf-validate
+make helm-lint helm-test tf-validate
+make crossplane-kind   # Crossplane chart against the provider CRDs in a kind cluster (Docker)
 ```
 
 | Path | Contents |
@@ -595,8 +642,11 @@ make helm-lint tf-validate
 | `internal/gate` | Signature and provenance verification |
 | `internal/promote` | The promotion engine and its output |
 | `test/e2e` | End-to-end test and local registries |
+| `test/helm` | Render tests and the CRD check for the Crossplane chart |
 | `charts/acr-promoter` | Helm chart |
+| `charts/acr-promoter-identity-crossplane` | Helm chart that creates the identities with Crossplane |
 | `terraform` | Terraform modules and a complete example |
+| `examples/crossplane` | Crossplane providers and ProviderConfigs for the identity chart |
 
 Azure is reached only through `internal/auth`; tests use the `static` and
 `anonymous` modes, in-memory registries and real zot registries, so no Azure

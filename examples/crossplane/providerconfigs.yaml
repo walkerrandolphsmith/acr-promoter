@@ -1,0 +1,50 @@
+# One set of ProviderConfigs per tenant, with the names the chart's values
+# default to. Each authenticates with the provider pod's projected service
+# account token (OIDCTokenFile), exchanged for a token of an identity in that
+# tenant that trusts the provider's service account. See the chart README for
+# the identities and the rights they need.
+#
+# Install only the half your organization manages: the destination configs
+# with destination.enabled, the source configs with source.enabled.
+
+# Destination tenant: used by the managed identity, its federated credential
+# and the AcrPush role assignment.
+apiVersion: azure.m.upbound.io/v1beta1
+kind: ClusterProviderConfig
+metadata:
+  name: acr-promoter-destination
+spec:
+  credentials:
+    source: OIDCTokenFile
+  # Identity in the destination tenant with federated credentials for the
+  # provider-azure-managedidentity and provider-azure-authorization service
+  # accounts.
+  clientID: 00000000-0000-0000-0000-00000000000a
+  tenantID: 00000000-0000-0000-0000-00000000000b
+  subscriptionID: 00000000-0000-0000-0000-00000000000c
+---
+# Source tenant, Entra ID: used by the app registration, its service
+# principal and its federated credential.
+apiVersion: azuread.m.upbound.io/v1beta1
+kind: ClusterProviderConfig
+metadata:
+  name: acr-promoter-source
+spec:
+  credentials:
+    source: OIDCTokenFile
+  # App registration in the source tenant with federated credentials for the
+  # provider-azuread and provider-azure-authorization service accounts.
+  clientID: 00000000-0000-0000-0000-00000000000d
+  tenantID: 00000000-0000-0000-0000-00000000000e
+---
+# Source tenant, Azure Resource Manager: used by the AcrPull role assignment.
+apiVersion: azure.m.upbound.io/v1beta1
+kind: ClusterProviderConfig
+metadata:
+  name: acr-promoter-source
+spec:
+  credentials:
+    source: OIDCTokenFile
+  clientID: 00000000-0000-0000-0000-00000000000d
+  tenantID: 00000000-0000-0000-0000-00000000000e
+  subscriptionID: 00000000-0000-0000-0000-00000000000f

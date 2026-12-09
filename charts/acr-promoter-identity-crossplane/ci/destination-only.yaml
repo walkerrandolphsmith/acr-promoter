@@ -1,0 +1,10 @@
+# Only the destination tenant, with its principal ID known.
+oidcIssuerUrl: https://oidc.example.com/issuer
+source:
+  enabled: false
+destination:
+  resourceGroupName: rg-acr-promoter
+  location: westeurope
+  registryId: /subscriptions/33333333-3333-3333-3333-333333333333/resourceGroups/rg-registry/providers/Microsoft.ContainerRegistry/registries/exampleprod
+  roleDefinitionName: Container Registry Repository Writer
+  principalId: 66666666-6666-6666-6666-666666666666
