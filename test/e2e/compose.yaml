@@ -1,0 +1,26 @@
+# Two local OCI registries for the end-to-end test: an anonymous source and a
+# destination that requires a username and password (htpasswd), which
+# exercises the static-credential mode that stands in for Azure locally.
+name: acr-promoter-e2e
+
+services:
+  source:
+    image: ghcr.io/project-zot/zot:v2.1.8
+    command: ["serve", "/etc/zot/config.json"]
+    ports:
+      - "127.0.0.1:${E2E_SOURCE_PORT:-5101}:5000"
+    volumes:
+      - ./testdata/zot-source.json:/etc/zot/config.json:ro
+    tmpfs:
+      - /var/lib/registry
+
+  destination:
+    image: ghcr.io/project-zot/zot:v2.1.8
+    command: ["serve", "/etc/zot/config.json"]
+    ports:
+      - "127.0.0.1:${E2E_DESTINATION_PORT:-5102}:5000"
+    volumes:
+      - ./testdata/zot-destination.json:/etc/zot/config.json:ro
+      - ./testdata/htpasswd:/etc/zot/htpasswd:ro
+    tmpfs:
+      - /var/lib/registry

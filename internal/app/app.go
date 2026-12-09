@@ -81,9 +81,7 @@ func Run(ctx context.Context, o Options) int {
 	}
 
 	log := logging.New(o.Stdout, cfg.Log.Format, cfg.Log.Level)
-	log.Info("acr-promoter", "version", version.String(), "config", res.File,
-		"source", cfg.Source.Registry, "source_auth", cfg.Source.Auth, "source_client_id", cfg.Source.ClientID, "source_tenant_id", cfg.Source.TenantID,
-		"destination", cfg.Destination.Registry, "destination_auth", cfg.Destination.Auth, "destination_client_id", cfg.Destination.ClientID)
+	log.Info("acr-promoter", startupAttrs(cfg, res.File)...)
 
 	if cfg.Timeout > 0 {
 		var cancel context.CancelFunc
@@ -151,6 +149,29 @@ func Run(ctx context.Context, o Options) int {
 		return ExitPartial
 	}
 	return ExitOK
+}
+
+// startupAttrs describes the run without secrets. Client and tenant IDs are
+// identifiers, not credentials, and they are what an operator needs to check
+// role assignments and federated credentials.
+func startupAttrs(cfg config.Config, file string) []any {
+	attrs := []any{"version", version.String()}
+	if file != "" {
+		attrs = append(attrs, "config", file)
+	}
+	for _, side := range []struct {
+		name string
+		r    config.Registry
+	}{{"source", cfg.Source}, {"destination", cfg.Destination}} {
+		attrs = append(attrs, side.name, side.r.Registry, side.name+"_auth", side.r.Auth)
+		if side.r.ClientID != "" {
+			attrs = append(attrs, side.name+"_client_id", side.r.ClientID)
+		}
+		if side.r.TenantID != "" {
+			attrs = append(attrs, side.name+"_tenant_id", side.r.TenantID)
+		}
+	}
+	return attrs
 }
 
 // connect builds the authenticator and client for one side and obtains a
