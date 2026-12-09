@@ -44,7 +44,7 @@ the providers or their ProviderConfigs.
 
    | Tenant | ProviderConfigs | The identity needs |
    |---|---|---|
-   | Source | `azuread.m.upbound.io` and `azure.m.upbound.io` ClusterProviderConfigs, both named by `source.providerConfigRef` | An app registration in the source tenant with federated credentials for the `provider-azuread` and `provider-azure-authorization` service accounts; the Microsoft Graph application permission `Application.ReadWrite.OwnedBy` (admin consented), which lets it create and manage only the app registrations it owns; `Role Based Access Control Administrator` on the source registry, ideally with a condition that allows assigning only `AcrPull`. |
+   | Source | `azuread.m.upbound.io` and `azure.m.upbound.io` ClusterProviderConfigs, both named by `source.providerConfigRef` | An app registration in the source tenant with federated credentials for the `provider-azuread` and `provider-azure-authorization` service accounts; the Microsoft Graph application permission `Application.ReadWrite.OwnedBy` (admin consented), which lets it create and manage only the app registrations it owns (so a non-empty `source.owners` must include this identity's service principal object ID); `Role Based Access Control Administrator` on the source registry, ideally with a condition that allows assigning only `AcrPull`. |
    | Destination | `azure.m.upbound.io` ClusterProviderConfig named by `destination.providerConfigRef.azure` | An identity in the destination tenant (a user-assigned managed identity works) with federated credentials for the `provider-azure-managedidentity` and `provider-azure-authorization` service accounts; `Managed Identity Contributor` on `destination.resourceGroupName`; `Role Based Access Control Administrator` on the destination registry, ideally limited to assigning `AcrPush`. |
 
    A ProviderConfig with `credentials.source: Secret` and a service principal
@@ -164,7 +164,10 @@ runs acr-promoter.
   Terraform the app registration's owner when `owners` is empty. Crossplane
   cannot look that identity up, so `source.owners` is used as given. With
   `Application.ReadWrite.OwnedBy` the provider's identity owns what it
-  creates.
+  creates while `source.owners` is empty. A non-empty list replaces the
+  owners, so it must include the object ID of the source provider identity's
+  service principal, or the provider can no longer update or delete the app
+  registration and its service principal.
 - **Role assignments wait for principal IDs**, as described above.
 - **No lookups of Azure data.** The Terraform example reads the cluster's
   issuer, its location and the registries' IDs and login servers through

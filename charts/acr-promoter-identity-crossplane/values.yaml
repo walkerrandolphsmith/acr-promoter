@@ -69,6 +69,10 @@ source:
   # Object IDs of users or service principals that own the app registration
   # and its service principal. Unlike the Terraform module, which defaults to
   # the identity running Terraform, nothing is added when this is empty.
+  # The list replaces the owners, so when it is set it must include the
+  # object ID of the source provider identity's service principal; otherwise
+  # a provider limited to Application.ReadWrite.OwnedBy loses access to the
+  # app registration it created and can no longer update or delete it.
   owners: []
   notes: Used by acr-promoter in another tenant to pull images from this tenant's registry.
 
