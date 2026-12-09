@@ -1,0 +1,55 @@
+# Example acr-promoter configuration. Every key can also be set with an
+# ACR_PROMOTER_* environment variable or a command-line flag; flags win over
+# environment variables, which win over this file.
+
+source:
+  registry: example-dev.azurecr.io
+  # An app registration in the source tenant, trusted through a federated
+  # credential for the promoter's Kubernetes service account.
+  auth: federated-app
+  tenantId: 11111111-1111-1111-1111-111111111111
+  clientId: 22222222-2222-2222-2222-222222222222
+  # tokenFile defaults to $AZURE_FEDERATED_TOKEN_FILE.
+
+destination:
+  registry: example-prod.azurecr.io
+  # The pod's own workload identity; clientId, tenantId and tokenFile default
+  # to the AZURE_* variables the workload identity webhook injects.
+  auth: workload-identity
+
+repositories:
+  include:
+    - "team-a/**"
+    - "team-b/*"
+  exclude:
+    - "acr/tasks**"
+    - "**/scratch"
+
+tags:
+  # Release versions only: 1.2.3 or v1.2.3.
+  include:
+    - 'regex:^v?\d+\.\d+\.\d+$'
+
+dryRun: true
+force: false
+compare: tag
+concurrency: 4
+retries: 3
+timeout: 45m
+
+log:
+  format: text
+  level: info
+  skipped: false
+
+gate:
+  enabled: false
+  # Keyless: images signed by a GitHub Actions release workflow in contoso.
+  issuer: https://token.actions.githubusercontent.com
+  identityRegexp: '^https://github\.com/contoso/[^/]+/\.github/workflows/release\.yml@refs/heads/main$'
+  provenance:
+    required: true
+    sourceRepository: https://github.com/contoso/app
+    sourceRef: refs/heads/main
+  failOnReject: false
+  copySignatures: true

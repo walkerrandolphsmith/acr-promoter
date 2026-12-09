@@ -266,3 +266,19 @@ func TestRedacted(t *testing.T) {
 		t.Error("Redacted must not modify the original")
 	}
 }
+
+// TestReadmeDocumentsEveryOption keeps the README's configuration reference
+// in step with the option table.
+func TestReadmeDocumentsEveryOption(t *testing.T) {
+	b, err := os.ReadFile("../../README.md")
+	if err != nil {
+		t.Skip("README not found:", err)
+	}
+	readme := string(b)
+	for _, o := range Options() {
+		row := "| `" + o.Key + "` | `--" + o.Flag + "` | `" + o.Env + "` |"
+		if !strings.Contains(readme, row) {
+			t.Errorf("README reference lacks a row starting %q", row)
+		}
+	}
+}
