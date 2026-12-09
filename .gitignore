@@ -1,0 +1,9 @@
+/bin/
+/dist/
+/coverage.out
+*.test
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+/.claude/
