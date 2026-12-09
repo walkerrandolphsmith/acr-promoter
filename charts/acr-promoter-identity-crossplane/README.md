@@ -24,9 +24,8 @@ The chart renders managed resources only. It does not install Crossplane,
 the providers or their ProviderConfigs.
 
 1. **Crossplane v2** in the cluster that will run the managed resources (it
-   need not be the cluster that runs acr-promoter). With `apiScope: cluster`
-   the chart renders the legacy cluster-scoped resources instead, for
-   Crossplane v1 or clusters that keep using them.
+   need not be the cluster that runs acr-promoter). The chart renders
+   namespaced managed resources (`*.m.upbound.io`) in the release namespace.
 2. **The Upbound providers** `provider-azuread` (v2.3.0 or later),
    `provider-azure-managedidentity` and `provider-azure-authorization` (v2.0.0
    or later); `provider-family-azure` is installed with them as a dependency.
@@ -135,8 +134,7 @@ helm install acr-promoter ./charts/acr-promoter -n acr-promoter --create-namespa
 
 When each organization installs its own half, the source tenant's admins
 hand `config.source.clientId` and `config.source.tenantId` to the team that
-runs acr-promoter. With `apiScope: cluster`, drop `.m` from the resource
-types and `-n crossplane-system`.
+runs acr-promoter.
 
 ## Values
 
@@ -147,7 +145,6 @@ types and `-n crossplane-system`.
 | `oidcIssuerUrl` | | OIDC issuer of the cluster that runs acr-promoter (required) |
 | `serviceAccount.namespace`, `.name` | `acr-promoter` | The acr-promoter service account both credentials trust |
 | `audience` | `api://AzureADTokenExchange` | Token audience |
-| `apiScope` | `namespaced` | `namespaced` (`*.m.upbound.io`, Crossplane v2) or `cluster` (legacy `*.upbound.io`) |
 | `source.enabled`, `destination.enabled` | `true` | Which sides to create |
 | `source.providerConfigRef.azuread`, `.azure`, `.kind` | `acr-promoter-source`, `ClusterProviderConfig` | ProviderConfigs for the source tenant |
 | `source.registryId` | | Resource ID of the source registry (required for the source side) |
@@ -159,10 +156,7 @@ types and `-n crossplane-system`.
 | `destination.registryId` | | Resource ID of the destination registry (required for the destination side) |
 | `destination.roleDefinitionName` | `AcrPush` | Role on the destination registry; `Container Registry Repository Writer` for ABAC registries |
 | `destination.principalId` | | Skips the lookup for the destination role assignment |
-| `source.federatedCredentialName`, `destination.federatedCredentialName` | `<namespace>-<service account>` | Federated credential names |
 | `lookupPrincipalIds` | `true` | Read principal IDs from the live resources on install and upgrade |
-| `managementPolicies` | | Crossplane management policies, e.g. without `Delete` to keep the Azure resources when the release is uninstalled |
-| `commonLabels`, `commonAnnotations` | | Added to every managed resource |
 
 ## Differences from the Terraform modules
 
@@ -175,14 +169,13 @@ types and `-n crossplane-system`.
 - **No lookups of Azure data.** The Terraform example reads the cluster's
   issuer, its location and the registries' IDs and login servers through
   data sources; here they are values.
-- **Uninstalling deletes the Azure resources**, as `terraform destroy` would,
-  unless `managementPolicies` leaves out `Delete`.
+- **Uninstalling deletes the Azure resources**, as `terraform destroy` would.
 
 ## Validation
 
 `make helm-lint` and `make helm-test` lint the chart and check its rendered
 manifests: the resources each side creates, the references between them,
-issuers, subjects and audiences, role assignments, both API scopes and the
+issuers, subjects and audiences, role assignments and the
 error for each missing value. `make crossplane-kind` installs the CRDs of the
 pinned Crossplane and provider releases into a throwaway kind cluster,
 submits every rendered manifest and the examples with a server-side dry run,

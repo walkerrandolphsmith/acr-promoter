@@ -1,7 +1,6 @@
-{{- $ns := "" }}
-{{- if include "identity.namespaced" . }}{{ $ns = printf " -n %s" .Release.Namespace }}{{ end }}
-{{- $suffix := ternary "m.upbound.io" "upbound.io" (eq (include "identity.namespaced" .) "true") -}}
-acr-promoter identities are Crossplane managed resources{{ if include "identity.namespaced" . }} in namespace {{ .Release.Namespace }}{{ end }}.
+{{- $ns := printf " -n %s" .Release.Namespace }}
+{{- $suffix := "m.upbound.io" -}}
+acr-promoter identities are Crossplane managed resources in namespace {{ .Release.Namespace }}.
 Crossplane creates them in Azure and Entra ID in the background; watch them become Ready:
 
   kubectl get managed{{ $ns }} -l app.kubernetes.io/instance={{ .Release.Name }}

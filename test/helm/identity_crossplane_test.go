@@ -139,9 +139,6 @@ func TestBothSidesMatchTerraformModules(t *testing.T) {
 		if o.str("spec", "providerConfigRef", "kind") != "ClusterProviderConfig" {
 			t.Errorf("%s: providerConfigRef.kind %q", o.name(), o.str("spec", "providerConfigRef", "kind"))
 		}
-		if o.get("spec", "managementPolicies") != nil {
-			t.Errorf("%s: managementPolicies rendered without being set", o.name())
-		}
 	}
 
 	// terraform/modules/source
@@ -297,7 +294,8 @@ func TestDestinationOnly(t *testing.T) {
 		"destination.registryId="+destACR,
 		"destination.resourceGroupName=rg",
 		"destination.location=westeurope",
-		"destination.federatedCredentialName=promoter-prod",
+		"serviceAccount.namespace=promotion",
+		"serviceAccount.name=promoter",
 	)
 	if len(objs) != 2 {
 		t.Fatalf("want the identity and its federated credential, got %d objects", len(objs))
@@ -307,45 +305,10 @@ func TestDestinationOnly(t *testing.T) {
 			t.Errorf("unexpected %s %s", o.str("apiVersion"), o.str("kind"))
 		}
 	}
+	// terraform/modules/destination names the credential <namespace>-<service account>.
 	fic := one(t, objs, "managedidentity.azure", "FederatedIdentityCredential")
-	if got := fic.str("metadata", "annotations", "crossplane.io/external-name"); got != "promoter-prod" {
+	if got := fic.str("metadata", "annotations", "crossplane.io/external-name"); got != "promotion-promoter" {
 		t.Errorf("external name %q", got)
-	}
-}
-
-func TestClusterScope(t *testing.T) {
-	objs := mustRender(t, append(required,
-		"apiScope=cluster",
-		"source.servicePrincipalObjectId=55555555-5555-5555-5555-555555555555",
-		"destination.principalId=66666666-6666-6666-6666-666666666666",
-		"managementPolicies[0]=Observe",
-		"managementPolicies[1]=Create",
-		"commonLabels.team=platform",
-		"commonAnnotations.owner=platform",
-	)...)
-	want := map[string]string{
-		"Application":                 "applications.azuread.upbound.io/v1beta2",
-		"Principal":                   "serviceprincipals.azuread.upbound.io/v1beta2",
-		"UserAssignedIdentity":        "managedidentity.azure.upbound.io/v1beta1",
-		"RoleAssignment":              "authorization.azure.upbound.io/v1beta1",
-		"FederatedIdentityCredential": ".upbound.io/v1beta1",
-	}
-	for _, o := range objs {
-		if !strings.HasSuffix(o.str("apiVersion"), want[o.str("kind")]) || strings.Contains(o.str("apiVersion"), ".m.") {
-			t.Errorf("%s: apiVersion %s", o.name(), o.str("apiVersion"))
-		}
-		if o.get("metadata", "namespace") != nil {
-			t.Errorf("%s: cluster-scoped resource has a namespace", o.name())
-		}
-		if o.get("spec", "providerConfigRef", "kind") != nil {
-			t.Errorf("%s: cluster-scoped providerConfigRef has a kind", o.name())
-		}
-		if mp, _ := o.get("spec", "managementPolicies").([]any); len(mp) != 2 {
-			t.Errorf("%s: managementPolicies %v", o.name(), mp)
-		}
-		if o.str("metadata", "labels", "team") != "platform" || o.str("metadata", "annotations", "owner") != "platform" {
-			t.Errorf("%s: common labels or annotations missing", o.name())
-		}
 	}
 }
 
@@ -371,7 +334,6 @@ func TestRefusesBadValues(t *testing.T) {
 		"no issuer":          {set: required[1:], want: "oidcIssuerUrl is required"},
 		"http issuer":        {set: append([]string{"oidcIssuerUrl=http://x"}, required[1:]...), want: "https:// URL"},
 		"nothing enabled":    {set: append(required, "source.enabled=false", "destination.enabled=false"), want: "enable source.enabled"},
-		"bad scope":          {set: append(required, "apiScope=global"), want: "apiScope must be namespaced or cluster"},
 		"no source registry": {set: append(required, "source.registryId="), want: "source.registryId is required"},
 		"registry name only": {set: append(required, "source.registryId=exampledev"), want: "registry resource ID"},
 		"no location":        {set: append(required, "destination.location="), want: "destination.location is required"},

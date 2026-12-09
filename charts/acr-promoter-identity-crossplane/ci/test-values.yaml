@@ -15,10 +15,3 @@ destination:
   tags:
     app: acr-promoter
   principalId: 66666666-6666-6666-6666-666666666666
-managementPolicies:
-  - Observe
-  - Create
-  - Update
-  - LateInitialize
-commonLabels:
-  team: platform

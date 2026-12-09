@@ -6,14 +6,14 @@ push role on the destination registry.
 {{- if .Values.destination.enabled }}
 {{- $d := .Values.destination }}
 {{- $identity := include "identity.resourceName" (list . "destination-identity") }}
-{{- $credentialName := default (include "identity.defaultCredentialName" .) $d.federatedCredentialName }}
+{{- $credentialName := include "identity.credentialName" . }}
 ---
-apiVersion: {{ include "identity.apiVersion" (list . "managedidentity.azure" "UserAssignedIdentity") }}
+apiVersion: {{ include "identity.apiVersion" "managedidentity.azure" }}
 kind: UserAssignedIdentity
 metadata:
   {{- include "identity.metadata" (dict "ctx" . "name" $identity "component" "destination") | nindent 2 }}
 spec:
-  {{- include "identity.specCommon" (dict "ctx" . "name" $d.providerConfigRef.azure "kind" $d.providerConfigRef.kind) | nindent 2 }}
+  {{- include "identity.specCommon" (dict "name" $d.providerConfigRef.azure "kind" $d.providerConfigRef.kind) | nindent 2 }}
   forProvider:
     name: {{ $d.name | quote }}
     resourceGroupName: {{ $d.resourceGroupName | quote }}
@@ -23,13 +23,13 @@ spec:
       {{- toYaml . | nindent 6 }}
     {{- end }}
 ---
-apiVersion: {{ include "identity.apiVersion" (list . "managedidentity.azure" "FederatedIdentityCredential") }}
+apiVersion: {{ include "identity.apiVersion" "managedidentity.azure" }}
 kind: FederatedIdentityCredential
 metadata:
   {{- /* The provider takes the credential's Azure name from the external name. */}}
   {{- include "identity.metadata" (dict "ctx" . "name" (include "identity.resourceName" (list . "destination-federated-credential")) "component" "destination" "annotations" (dict "crossplane.io/external-name" $credentialName)) | nindent 2 }}
 spec:
-  {{- include "identity.specCommon" (dict "ctx" . "name" $d.providerConfigRef.azure "kind" $d.providerConfigRef.kind) | nindent 2 }}
+  {{- include "identity.specCommon" (dict "name" $d.providerConfigRef.azure "kind" $d.providerConfigRef.kind) | nindent 2 }}
   forProvider:
     parentIdRef:
       name: {{ $identity }}
@@ -46,12 +46,12 @@ upgrade.
 {{- $principalId := include "identity.destinationPrincipalId" . }}
 {{- if $principalId }}
 ---
-apiVersion: {{ include "identity.apiVersion" (list . "authorization.azure" "RoleAssignment") }}
+apiVersion: {{ include "identity.apiVersion" "authorization.azure" }}
 kind: RoleAssignment
 metadata:
   {{- include "identity.metadata" (dict "ctx" . "name" (include "identity.resourceName" (list . (printf "destination-%s" (include "identity.roleSlug" $d.roleDefinitionName)))) "component" "destination") | nindent 2 }}
 spec:
-  {{- include "identity.specCommon" (dict "ctx" . "name" $d.providerConfigRef.azure "kind" $d.providerConfigRef.kind) | nindent 2 }}
+  {{- include "identity.specCommon" (dict "name" $d.providerConfigRef.azure "kind" $d.providerConfigRef.kind) | nindent 2 }}
   forProvider:
     principalId: {{ $principalId | quote }}
     principalType: ServicePrincipal

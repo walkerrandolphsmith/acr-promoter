@@ -6,14 +6,14 @@ the promoter's service account, and a data-plane role on the source registry.
 {{- if .Values.source.enabled }}
 {{- $s := .Values.source }}
 {{- $app := include "identity.resourceName" (list . "source-application") }}
-{{- $credentialName := default (include "identity.defaultCredentialName" .) $s.federatedCredentialName }}
+{{- $credentialName := include "identity.credentialName" . }}
 ---
-apiVersion: {{ include "identity.apiVersion" (list . "applications.azuread" "Application") }}
+apiVersion: {{ include "identity.apiVersion" "applications.azuread" }}
 kind: Application
 metadata:
   {{- include "identity.metadata" (dict "ctx" . "name" $app "component" "source") | nindent 2 }}
 spec:
-  {{- include "identity.specCommon" (dict "ctx" . "name" $s.providerConfigRef.azuread "kind" $s.providerConfigRef.kind) | nindent 2 }}
+  {{- include "identity.specCommon" (dict "name" $s.providerConfigRef.azuread "kind" $s.providerConfigRef.kind) | nindent 2 }}
   forProvider:
     displayName: {{ $s.displayName | quote }}
     signInAudience: AzureADMyOrg
@@ -25,12 +25,12 @@ spec:
       {{- toYaml . | nindent 6 }}
     {{- end }}
 ---
-apiVersion: {{ include "identity.apiVersion" (list . "serviceprincipals.azuread" "Principal") }}
+apiVersion: {{ include "identity.apiVersion" "serviceprincipals.azuread" }}
 kind: Principal
 metadata:
   {{- include "identity.metadata" (dict "ctx" . "name" (include "identity.resourceName" (list . "source-service-principal")) "component" "source") | nindent 2 }}
 spec:
-  {{- include "identity.specCommon" (dict "ctx" . "name" $s.providerConfigRef.azuread "kind" $s.providerConfigRef.kind) | nindent 2 }}
+  {{- include "identity.specCommon" (dict "name" $s.providerConfigRef.azuread "kind" $s.providerConfigRef.kind) | nindent 2 }}
   forProvider:
     clientIdRef:
       name: {{ $app }}
@@ -39,12 +39,12 @@ spec:
       {{- toYaml . | nindent 6 }}
     {{- end }}
 ---
-apiVersion: {{ include "identity.apiVersion" (list . "applications.azuread" "FederatedIdentityCredential") }}
+apiVersion: {{ include "identity.apiVersion" "applications.azuread" }}
 kind: FederatedIdentityCredential
 metadata:
   {{- include "identity.metadata" (dict "ctx" . "name" (include "identity.resourceName" (list . "source-federated-credential")) "component" "source") | nindent 2 }}
 spec:
-  {{- include "identity.specCommon" (dict "ctx" . "name" $s.providerConfigRef.azuread "kind" $s.providerConfigRef.kind) | nindent 2 }}
+  {{- include "identity.specCommon" (dict "name" $s.providerConfigRef.azuread "kind" $s.providerConfigRef.kind) | nindent 2 }}
   forProvider:
     applicationIdRef:
       name: {{ $app }}
@@ -63,12 +63,12 @@ service principal on a later helm upgrade.
 {{- if $principalId }}
 {{- range $role := uniq (concat (list $s.roleDefinitionName) $s.additionalRoleDefinitionNames) }}
 ---
-apiVersion: {{ include "identity.apiVersion" (list $ "authorization.azure" "RoleAssignment") }}
+apiVersion: {{ include "identity.apiVersion" "authorization.azure" }}
 kind: RoleAssignment
 metadata:
   {{- include "identity.metadata" (dict "ctx" $ "name" (include "identity.resourceName" (list $ (printf "source-%s" (include "identity.roleSlug" $role)))) "component" "source") | nindent 2 }}
 spec:
-  {{- include "identity.specCommon" (dict "ctx" $ "name" $s.providerConfigRef.azure "kind" $s.providerConfigRef.kind) | nindent 2 }}
+  {{- include "identity.specCommon" (dict "name" $s.providerConfigRef.azure "kind" $s.providerConfigRef.kind) | nindent 2 }}
   forProvider:
     principalId: {{ $principalId | quote }}
     principalType: ServicePrincipal

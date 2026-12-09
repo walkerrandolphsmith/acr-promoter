@@ -14,15 +14,13 @@ nameOverride: ""
 # Prefix for the managed resources' names. Defaults to the release name.
 fullnameOverride: ""
 
-# namespaced: Crossplane v2 namespaced managed resources (API groups
+# The managed resources are Crossplane v2 namespaced resources (API groups
 # *.m.upbound.io), created in the release namespace. They need Crossplane v2
 # and provider-family-azure / provider-azuread v2 or later.
-# cluster: the legacy cluster-scoped managed resources (*.upbound.io), for
-# Crossplane v1 or for clusters that still use them.
-apiScope: namespaced
 
 # The Kubernetes service account acr-promoter runs as. Both federated
-# credentials trust system:serviceaccount:<namespace>:<name>, so this must
+# credentials trust system:serviceaccount:<namespace>:<name> and are named
+# <namespace>-<name>, as in the Terraform modules. This must
 # match the acr-promoter release: its namespace, and its service account (the
 # release's full name unless serviceAccount.name is set there).
 serviceAccount:
@@ -47,16 +45,6 @@ audience: api://AzureADTokenExchange
 # under `helm template` and in most GitOps tools; set the IDs there.
 lookupPrincipalIds: true
 
-# Crossplane management policies for every managed resource, e.g.
-# ["Observe", "Create", "Update", "LateInitialize"] to keep the Azure
-# resources when the managed resources are deleted. Empty uses the
-# provider's default (["*"]).
-managementPolicies: []
-
-# Extra labels and annotations for every managed resource.
-commonLabels: {}
-commonAnnotations: {}
-
 # The source tenant: the tenant that owns the source registry. Equivalent to
 # terraform/modules/source: an app registration and its service principal, a
 # federated credential that trusts the promoter's service account, and
@@ -69,11 +57,11 @@ source:
   # assignment uses provider-azure-authorization.
   providerConfigRef:
     # ClusterProviderConfig or ProviderConfig (a ProviderConfig must be in the
-    # release namespace). Ignored when apiScope is cluster.
+    # release namespace).
     kind: ClusterProviderConfig
-    # Name of the azuread.m.upbound.io (or azuread.upbound.io) config.
+    # Name of the azuread.m.upbound.io config.
     azuread: acr-promoter-source
-    # Name of the azure.m.upbound.io (or azure.upbound.io) config.
+    # Name of the azure.m.upbound.io config.
     azure: acr-promoter-source
 
   # Display name of the app registration.
@@ -83,9 +71,6 @@ source:
   # the identity running Terraform, nothing is added when this is empty.
   owners: []
   notes: Used by acr-promoter in another tenant to pull images from this tenant's registry.
-
-  # Name of the federated credential. Defaults to <namespace>-<service account>.
-  federatedCredentialName: ""
 
   # Resource ID of the source registry, e.g.
   # /subscriptions/<id>/resourceGroups/<rg>/providers/Microsoft.ContainerRegistry/registries/exampledev.
@@ -110,9 +95,9 @@ destination:
   enabled: true
 
   providerConfigRef:
-    # ClusterProviderConfig or ProviderConfig. Ignored when apiScope is cluster.
+    # ClusterProviderConfig or ProviderConfig.
     kind: ClusterProviderConfig
-    # Name of the azure.m.upbound.io (or azure.upbound.io) config used by the
+    # Name of the azure.m.upbound.io config used by the
     # managed identity, its federated credential and the role assignment.
     azure: acr-promoter-destination
 
@@ -123,9 +108,6 @@ destination:
   # Azure region for the managed identity, e.g. westeurope. Required.
   location: ""
   tags: {}
-
-  # Name of the federated credential. Defaults to <namespace>-<service account>.
-  federatedCredentialName: ""
 
   # Resource ID of the destination registry. Required.
   registryId: ""

@@ -4,8 +4,7 @@
 #
 # It creates a throwaway kind cluster (its kubeconfig never touches yours),
 # installs the CRDs of the pinned provider and Crossplane releases, renders
-# the chart for every values file in its ci/ directory in both API scopes,
-# and submits everything with `kubectl apply --dry-run=server`. The API
+# the chart for every values file in its ci/ directory, and submits everything with `kubectl apply --dry-run=server`. The API
 # server checks each manifest against the CRD's OpenAPI schema and CEL rules
 # (such as "spec.forProvider.principalId is a required parameter") without
 # storing anything. It then installs the chart for real, plays the provider
@@ -48,23 +47,17 @@ fi
 crds=(
 	"crossplane-contrib/provider-upjet-azure/$AZURE_VERSION/package/crds/azure.m.upbound.io_clusterproviderconfigs.yaml"
 	"crossplane-contrib/provider-upjet-azure/$AZURE_VERSION/package/crds/azure.m.upbound.io_providerconfigs.yaml"
-	"crossplane-contrib/provider-upjet-azure/$AZURE_VERSION/package/crds/azure.upbound.io_providerconfigs.yaml"
 	"crossplane-contrib/provider-upjet-azuread/$AZUREAD_VERSION/package/crds/azuread.m.upbound.io_clusterproviderconfigs.yaml"
 	"crossplane-contrib/provider-upjet-azuread/$AZUREAD_VERSION/package/crds/azuread.m.upbound.io_providerconfigs.yaml"
-	"crossplane-contrib/provider-upjet-azuread/$AZUREAD_VERSION/package/crds/azuread.upbound.io_providerconfigs.yaml"
 	"crossplane/crossplane/$CROSSPLANE_VERSION/cluster/crds/pkg.crossplane.io_providers.yaml"
 	"crossplane/crossplane/$CROSSPLANE_VERSION/cluster/crds/pkg.crossplane.io_deploymentruntimeconfigs.yaml"
+	"crossplane-contrib/provider-upjet-azure/$AZURE_VERSION/package/crds/managedidentity.azure.m.upbound.io_userassignedidentities.yaml"
+	"crossplane-contrib/provider-upjet-azure/$AZURE_VERSION/package/crds/managedidentity.azure.m.upbound.io_federatedidentitycredentials.yaml"
+	"crossplane-contrib/provider-upjet-azure/$AZURE_VERSION/package/crds/authorization.azure.m.upbound.io_roleassignments.yaml"
+	"crossplane-contrib/provider-upjet-azuread/$AZUREAD_VERSION/package/crds/applications.azuread.m.upbound.io_applications.yaml"
+	"crossplane-contrib/provider-upjet-azuread/$AZUREAD_VERSION/package/crds/applications.azuread.m.upbound.io_federatedidentitycredentials.yaml"
+	"crossplane-contrib/provider-upjet-azuread/$AZUREAD_VERSION/package/crds/serviceprincipals.azuread.m.upbound.io_principals.yaml"
 )
-for scope in "" ".m"; do
-	crds+=(
-		"crossplane-contrib/provider-upjet-azure/$AZURE_VERSION/package/crds/managedidentity.azure$scope.upbound.io_userassignedidentities.yaml"
-		"crossplane-contrib/provider-upjet-azure/$AZURE_VERSION/package/crds/managedidentity.azure$scope.upbound.io_federatedidentitycredentials.yaml"
-		"crossplane-contrib/provider-upjet-azure/$AZURE_VERSION/package/crds/authorization.azure$scope.upbound.io_roleassignments.yaml"
-		"crossplane-contrib/provider-upjet-azuread/$AZUREAD_VERSION/package/crds/applications.azuread$scope.upbound.io_applications.yaml"
-		"crossplane-contrib/provider-upjet-azuread/$AZUREAD_VERSION/package/crds/applications.azuread$scope.upbound.io_federatedidentitycredentials.yaml"
-		"crossplane-contrib/provider-upjet-azuread/$AZUREAD_VERSION/package/crds/serviceprincipals.azuread$scope.upbound.io_principals.yaml"
-	)
-done
 
 mkdir -p "$work/crds"
 echo "Fetching CRDs: provider-family-azure $AZURE_VERSION, provider-azuread $AZUREAD_VERSION, Crossplane $CROSSPLANE_VERSION"
@@ -90,11 +83,9 @@ check() {
 }
 
 for values in "$chart"/ci/*.yaml; do
-	for scope in namespaced cluster; do
-		out="$work/$(basename "$values" .yaml)-$scope.yaml"
-		helm template schema "$chart" -n "$ns" -f "$values" --set apiScope="$scope" >"$out"
-		check "chart $(basename "$values") apiScope=$scope" "$out"
-	done
+	out="$work/$(basename "$values" .yaml).yaml"
+	helm template schema "$chart" -n "$ns" -f "$values" >"$out"
+	check "chart $(basename "$values")" "$out"
 done
 for example in "$root"/examples/crossplane/*.yaml; do
 	check "examples/crossplane/$(basename "$example")" "$example"
