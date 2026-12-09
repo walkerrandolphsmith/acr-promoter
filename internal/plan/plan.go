@@ -26,15 +26,15 @@ func (a Action) String() string {
 type Reason string
 
 const (
-	// ReasonNew: the destination has no such tag.
+	// ReasonNew means the destination has no such tag.
 	ReasonNew Reason = "new"
-	// ReasonExists: the destination has the tag and compare is "tag".
+	// ReasonExists means the destination has the tag and compare is "tag".
 	ReasonExists Reason = "exists"
-	// ReasonUpToDate: the destination tag points at the source digest.
+	// ReasonUpToDate means the destination tag points at the source digest.
 	ReasonUpToDate Reason = "up-to-date"
-	// ReasonDiffers: the destination tag points at another digest and force is off.
+	// ReasonDiffers means the destination tag points at another digest and force is off.
 	ReasonDiffers Reason = "differs"
-	// ReasonForce: the destination tag points at another digest and force is on.
+	// ReasonForce means the destination tag points at another digest and force is on.
 	ReasonForce Reason = "force"
 )
 

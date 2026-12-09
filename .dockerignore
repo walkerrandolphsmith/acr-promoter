@@ -1,0 +1,9 @@
+.git
+bin
+dist
+charts
+terraform
+docs
+test/e2e/testdata
+*.md
+!README.md

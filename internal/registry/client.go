@@ -187,11 +187,11 @@ func (c *Client) list(ctx context.Context, start url.URL, scopes []string, parse
 			return nil, err
 		}
 		if err := transport.CheckError(resp, http.StatusOK); err != nil {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			return nil, err
 		}
 		body, err := io.ReadAll(io.LimitReader(resp.Body, maxListResponse))
-		resp.Body.Close()
+		_ = resp.Body.Close()
 		if err != nil {
 			return nil, err
 		}
