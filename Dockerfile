@@ -12,7 +12,7 @@ RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY . .
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
-      -ldflags "-s -w -X github.com/acr-promoter/acr-promoter/internal/version.Version=${VERSION} -X github.com/acr-promoter/acr-promoter/internal/version.Commit=${COMMIT}" \
+      -ldflags "-s -w -X github.com/walkerrandolphsmith/acr-promoter/internal/version.Version=${VERSION} -X github.com/walkerrandolphsmith/acr-promoter/internal/version.Commit=${COMMIT}" \
       -o /out/acr-promoter ./cmd/acr-promoter
 
 # Distroless static: CA certificates and tzdata, no shell, runs as nonroot (65532).

@@ -1,4 +1,4 @@
-module github.com/acr-promoter/acr-promoter
+module github.com/walkerrandolphsmith/acr-promoter
 
 go 1.27.4
 

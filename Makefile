@@ -1,7 +1,7 @@
 # acr-promoter build targets. Run `make help` for a list.
 
 BINARY        ?= acr-promoter
-IMAGE         ?= ghcr.io/acr-promoter/acr-promoter
+IMAGE         ?= ghcr.io/walkerrandolphsmith/acr-promoter
 VERSION       ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 COMMIT        ?= $(shell git rev-parse --short=12 HEAD 2>/dev/null)
 PLATFORMS     ?= linux/amd64,linux/arm64
@@ -9,7 +9,7 @@ GOLANGCI_LINT ?= golangci-lint
 GOLANGCI_LINT_VERSION ?= v2.15.0
 COMPOSE       ?= docker compose -f test/e2e/compose.yaml
 
-PKG     := github.com/acr-promoter/acr-promoter
+PKG     := github.com/walkerrandolphsmith/acr-promoter
 LDFLAGS := -s -w -X $(PKG)/internal/version.Version=$(VERSION) -X $(PKG)/internal/version.Commit=$(COMMIT)
 
 .DEFAULT_GOAL := build

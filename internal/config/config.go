@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/acr-promoter/acr-promoter/internal/filter"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/filter"
 )
 
 // Authentication modes for a registry.

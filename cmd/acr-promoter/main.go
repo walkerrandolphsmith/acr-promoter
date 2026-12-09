@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/acr-promoter/acr-promoter/internal/app"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/app"
 )
 
 func main() {

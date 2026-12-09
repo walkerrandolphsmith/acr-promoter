@@ -17,7 +17,7 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/random"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 
-	"github.com/acr-promoter/acr-promoter/internal/config"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/config"
 )
 
 func registryHost(t *testing.T) string {

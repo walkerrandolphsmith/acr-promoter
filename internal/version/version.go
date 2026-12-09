@@ -1,5 +1,5 @@
 // Package version reports the build version, set at link time with
-// -ldflags "-X github.com/acr-promoter/acr-promoter/internal/version.Version=v1.2.3".
+// -ldflags "-X github.com/walkerrandolphsmith/acr-promoter/internal/version.Version=v1.2.3".
 package version
 
 import "runtime/debug"

@@ -13,15 +13,15 @@ import (
 	"github.com/google/go-containerregistry/pkg/authn"
 	"sigs.k8s.io/yaml"
 
-	"github.com/acr-promoter/acr-promoter/internal/auth"
-	"github.com/acr-promoter/acr-promoter/internal/config"
-	"github.com/acr-promoter/acr-promoter/internal/filter"
-	"github.com/acr-promoter/acr-promoter/internal/gate"
-	"github.com/acr-promoter/acr-promoter/internal/logging"
-	"github.com/acr-promoter/acr-promoter/internal/plan"
-	"github.com/acr-promoter/acr-promoter/internal/promote"
-	"github.com/acr-promoter/acr-promoter/internal/registry"
-	"github.com/acr-promoter/acr-promoter/internal/version"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/auth"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/config"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/filter"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/gate"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/logging"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/plan"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/promote"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/registry"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/version"
 )
 
 // Exit codes.

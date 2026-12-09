@@ -20,8 +20,8 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/remote/transport"
 	"github.com/sigstore/sigstore-go/pkg/root"
 
-	"github.com/acr-promoter/acr-promoter/internal/config"
-	"github.com/acr-promoter/acr-promoter/internal/testutil"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/config"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/testutil"
 )
 
 func pushRandom(t *testing.T, host, repo string) name.Digest {

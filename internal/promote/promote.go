@@ -14,10 +14,10 @@ import (
 
 	"github.com/google/go-containerregistry/pkg/name"
 
-	"github.com/acr-promoter/acr-promoter/internal/filter"
-	"github.com/acr-promoter/acr-promoter/internal/gate"
-	"github.com/acr-promoter/acr-promoter/internal/plan"
-	"github.com/acr-promoter/acr-promoter/internal/registry"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/filter"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/gate"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/plan"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/registry"
 )
 
 // Log messages. They are stable so that alerts and queries can match them.

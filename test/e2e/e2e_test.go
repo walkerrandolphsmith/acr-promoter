@@ -31,8 +31,8 @@ import (
 	"github.com/google/go-containerregistry/pkg/v1/static"
 	"github.com/google/go-containerregistry/pkg/v1/types"
 
-	"github.com/acr-promoter/acr-promoter/internal/app"
-	"github.com/acr-promoter/acr-promoter/internal/testutil"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/app"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/testutil"
 )
 
 const (

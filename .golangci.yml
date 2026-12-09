@@ -46,4 +46,4 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/acr-promoter/acr-promoter
+        - github.com/walkerrandolphsmith/acr-promoter

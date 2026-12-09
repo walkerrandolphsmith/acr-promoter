@@ -8,7 +8,7 @@
 # nothing. Set `config.dryRun: false` once the output looks right.
 
 image:
-  repository: ghcr.io/acr-promoter/acr-promoter
+  repository: ghcr.io/walkerrandolphsmith/acr-promoter
   # Defaults to the chart's appVersion.
   tag: ""
   # Pin by digest for reproducible deployments, e.g. sha256:...

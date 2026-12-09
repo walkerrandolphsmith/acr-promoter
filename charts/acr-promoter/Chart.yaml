@@ -12,6 +12,8 @@ keywords:
   - image-promotion
   - workload-identity
   - cosign
-home: https://github.com/acr-promoter/acr-promoter
+home: https://github.com/walkerrandolphsmith/acr-promoter
 sources:
-  - https://github.com/acr-promoter/acr-promoter
+  - https://github.com/walkerrandolphsmith/acr-promoter
+annotations:
+  artifacthub.io/license: Apache-2.0

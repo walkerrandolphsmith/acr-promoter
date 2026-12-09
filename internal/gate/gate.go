@@ -25,7 +25,7 @@ import (
 	"github.com/sigstore/sigstore/pkg/cryptoutils"
 	"github.com/sigstore/sigstore/pkg/signature"
 
-	"github.com/acr-promoter/acr-promoter/internal/config"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/config"
 )
 
 // Verdict is the gate's answer for one image.

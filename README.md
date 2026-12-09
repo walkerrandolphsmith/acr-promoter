@@ -601,3 +601,7 @@ make helm-lint tf-validate
 Azure is reached only through `internal/auth`; tests use the `static` and
 `anonymous` modes, in-memory registries and real zot registries, so no Azure
 account is needed to work on acr-promoter.
+
+## License
+
+acr-promoter is licensed under the [Apache License 2.0](LICENSE).

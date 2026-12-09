@@ -15,7 +15,7 @@ import (
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
 	"github.com/google/go-containerregistry/pkg/authn"
 
-	"github.com/acr-promoter/acr-promoter/internal/config"
+	"github.com/walkerrandolphsmith/acr-promoter/internal/config"
 )
 
 type fakeCred struct {
