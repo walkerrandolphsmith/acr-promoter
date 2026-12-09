@@ -7,3 +7,6 @@
 *.tfstate.*
 .terraform.lock.hcl
 /.claude/
+/*.tfvars
+terraform/**/*.tfvars
+!terraform/**/*.tfvars.example
