@@ -234,7 +234,11 @@ func (c *Config) Validate() error {
 
 	validateRegistry := func(side string, r Registry) {
 		if r.Registry == "" {
-			add("%s.registry is required (the login server, for example example-dev.azurecr.io)", side)
+			example := "example-dev.azurecr.io"
+			if side == "destination" {
+				example = "example-prod.azurecr.io"
+			}
+			add("%s.registry is required (the login server, for example %s)", side, example)
 		} else if strings.Contains(r.Registry, "/") {
 			add("%s.registry must be a host name without scheme or path, got %q", side, r.Registry)
 		}
