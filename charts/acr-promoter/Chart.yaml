@@ -1,0 +1,17 @@
+apiVersion: v2
+name: acr-promoter
+description: Promotes container images from a source Azure Container Registry to a destination registry in another Microsoft Entra tenant, on a schedule.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.25.0-0"
+keywords:
+  - acr
+  - azure
+  - container-registry
+  - image-promotion
+  - workload-identity
+  - cosign
+home: https://github.com/acr-promoter/acr-promoter
+sources:
+  - https://github.com/acr-promoter/acr-promoter

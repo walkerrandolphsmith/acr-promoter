@@ -1,0 +1,20 @@
+workloadIdentity:
+  clientId: 33333333-3333-3333-3333-333333333333
+config:
+  source:
+    registry: example-dev.azurecr.io
+    tenantId: 11111111-1111-1111-1111-111111111111
+    clientId: 22222222-2222-2222-2222-222222222222
+  destination:
+    registry: example-prod.azurecr.io
+  gate:
+    enabled: true
+    provenance:
+      required: true
+      sourceRef: refs/heads/main
+gate:
+  publicKey: |
+    -----BEGIN PUBLIC KEY-----
+    MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEexampleexampleexampleexampleexa
+    mpleexampleexampleexampleexampleexampleexampleexampleexampleexam==
+    -----END PUBLIC KEY-----

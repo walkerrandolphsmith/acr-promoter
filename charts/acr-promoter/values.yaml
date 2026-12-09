@@ -1,0 +1,176 @@
+# Default values for acr-promoter.
+#
+# The chart runs acr-promoter as a CronJob. Everything under `config` is
+# written verbatim to the promoter's config file, so every option the binary
+# understands can be set here (see the configuration reference in the README).
+#
+# A first install runs in dry-run mode: it logs what it would copy and writes
+# nothing. Set `config.dryRun: false` once the output looks right.
+
+image:
+  repository: ghcr.io/acr-promoter/acr-promoter
+  # Defaults to the chart's appVersion.
+  tag: ""
+  # Pin by digest for reproducible deployments, e.g. sha256:...
+  digest: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+# How often to promote. Every 15 minutes by default.
+schedule: "*/15 * * * *"
+# Time zone for the schedule (Kubernetes 1.27+), e.g. Etc/UTC.
+timeZone: ""
+# Do not start a run while the previous one is still going.
+concurrencyPolicy: Forbid
+# Pause promotion without uninstalling.
+suspend: false
+startingDeadlineSeconds: 300
+successfulJobsHistoryLimit: 3
+failedJobsHistoryLimit: 3
+# The next scheduled run is the retry, so a failed run is not restarted.
+backoffLimit: 0
+# Kill a run that takes longer than this. Keep it below the schedule interval
+# unless runs are expected to overlap the next slot (they are skipped).
+activeDeadlineSeconds: 3000
+# Remove finished Jobs after this many seconds (0 keeps them until the
+# history limits above remove them).
+ttlSecondsAfterFinished: 0
+
+serviceAccount:
+  # Create the ServiceAccount. Set false to use an existing one.
+  create: true
+  # Name of the ServiceAccount. Defaults to the release's full name.
+  name: ""
+  # Extra annotations. The workload identity client ID annotation is added
+  # from `workloadIdentity.clientId`.
+  annotations: {}
+
+workloadIdentity:
+  # Label pods for the Azure Workload Identity webhook, which projects a
+  # service account token into the pod and sets AZURE_CLIENT_ID,
+  # AZURE_TENANT_ID and AZURE_FEDERATED_TOKEN_FILE.
+  enabled: true
+  # Client ID of the destination's user-assigned managed identity (the
+  # identity with AcrPush on the destination registry). Written to the
+  # ServiceAccount's azure.workload.identity/client-id annotation.
+  clientId: ""
+  # Tenant ID of that identity, when it differs from the cluster's tenant.
+  # Written to the azure.workload.identity/tenant-id annotation.
+  tenantId: ""
+
+# The promoter's configuration file.
+config:
+  source:
+    # Login server of the source registry, e.g. example-dev.azurecr.io.
+    registry: ""
+    # federated-app: an app registration in the source tenant, trusted via a
+    # federated credential for this pod's service account token.
+    auth: federated-app
+    # Tenant that owns the source registry.
+    tenantId: ""
+    # Client ID of the app registration in the source tenant.
+    clientId: ""
+  destination:
+    # Login server of the destination registry, e.g. example-prod.azurecr.io.
+    registry: ""
+    # workload-identity: the managed identity named by workloadIdentity.clientId.
+    auth: workload-identity
+    # Optional prefix for repository names in the destination, e.g. released/.
+    repositoryPrefix: ""
+  azure:
+    # AzurePublic, AzureChina or AzureGovernment.
+    cloud: AzurePublic
+  repositories:
+    # Globs or regex:<expr>. Empty include means every repository.
+    include: []
+    # ACR Tasks keep run logs in acr/tasks repositories; they are not images.
+    exclude:
+      - "acr/tasks**"
+  tags:
+    include: []
+    exclude: []
+  # Log what would be copied without writing. On by default for a first install.
+  dryRun: true
+  # Overwrite destination tags that point at a different digest.
+  force: false
+  # When an existing destination tag counts as up to date: tag or digest.
+  compare: tag
+  # Repositories listed and images copied in parallel.
+  concurrency: 4
+  # Attempts for a failing registry request.
+  retries: 3
+  # Limit for one run (0 = none); activeDeadlineSeconds also applies.
+  timeout: 45m
+  log:
+    format: json
+    level: info
+    # Write a line for every tag already in the destination.
+    skipped: false
+  # Optional signature gate. Off by default.
+  gate:
+    enabled: false
+    # Key-based verification: set gate.publicKey below; the chart mounts it
+    # and points gate.key at it. Keyless verification: set issuer and
+    # identity (or the *Regexp forms).
+    issuer: ""
+    issuerRegexp: ""
+    identity: ""
+    identityRegexp: ""
+    # Key-based only: do not require a transparency log entry.
+    ignoreTlog: false
+    provenance:
+      required: false
+      sourceRef: ""
+      sourceRepository: ""
+    failOnReject: false
+    copySignatures: true
+
+gate:
+  # PEM public key for key-based verification (contents of cosign.pub).
+  publicKey: ""
+  # Contents of a Sigstore trusted_root.json for a private Sigstore
+  # deployment. Empty uses the public-good instance through TUF.
+  trustedRoot: ""
+
+# Extra environment variables for the container, e.g. to set an option
+# through ACR_PROMOTER_* without editing config.
+extraEnv: []
+#  - name: ACR_PROMOTER_LOG_LEVEL
+#    value: debug
+
+# Extra arguments for acr-promoter, e.g. ["--force"] for a one-off run.
+extraArgs: []
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+priorityClassName: ""
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -1,0 +1,17 @@
+acr-promoter is scheduled as CronJob {{ include "acr-promoter.fullname" . }} ({{ .Values.schedule }}).
+
+  Source:      {{ .Values.config.source.registry }}
+  Destination: {{ .Values.config.destination.registry }}
+{{- if .Values.config.dryRun }}
+
+  DRY RUN is on: runs log what they would copy and write nothing.
+  When the output looks right, upgrade with --set config.dryRun=false.
+{{- end }}
+
+Start a run now instead of waiting for the schedule:
+
+  kubectl -n {{ .Release.Namespace }} create job --from=cronjob/{{ include "acr-promoter.fullname" . }} {{ include "acr-promoter.fullname" . }}-manual-$(date +%s)
+
+Follow its output:
+
+  kubectl -n {{ .Release.Namespace }} logs -f -l app.kubernetes.io/instance={{ .Release.Name }} --tail=-1

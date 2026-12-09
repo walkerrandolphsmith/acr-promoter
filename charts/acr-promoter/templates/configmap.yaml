@@ -1,0 +1,30 @@
+{{- include "acr-promoter.validate" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "acr-promoter.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "acr-promoter.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    {{- include "acr-promoter.config" . | nindent 4 }}
+{{- if or .Values.gate.publicKey .Values.gate.trustedRoot }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "acr-promoter.fullname" . }}-gate
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "acr-promoter.labels" . | nindent 4 }}
+data:
+  {{- with .Values.gate.publicKey }}
+  cosign.pub: |
+    {{- . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.gate.trustedRoot }}
+  trusted_root.json: |
+    {{- . | nindent 4 }}
+  {{- end }}
+{{- end }}
